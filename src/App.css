@@ -44,3 +44,7 @@
 .square {
   border: 1px solid black;
 } 
+
+.winningSquare {
+  background-color: yellow;
+}

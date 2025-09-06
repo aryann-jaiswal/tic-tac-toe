@@ -3,17 +3,17 @@ import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 import './App.css'
 
-function Square({value, onSquareClick}) {
-  return <button className="square" onClick={onSquareClick}> {value} </button>
+function Square({value, onSquareClick, winningSquare}) {
+  return <button className={(winningSquare) ? "winningSquare": "square"} onClick={onSquareClick}> {value} </button>
 }
 
 function Reset({onResetClick}) {
   return <button onClick={onResetClick}> Reset </button>
 }
 
-function Board({ xIsNext, squares, onPlay}) {
+function Board({ xIsNext, squares, onPlay, currentMove}) {
   function handleClick(i) {
-    if (squares[i] == "X" || squares[i] == "O" || calculateWinner(squares)) {
+    if (squares[i] || calculateWinner(squares)) {
       return
     }
 
@@ -29,31 +29,28 @@ function Board({ xIsNext, squares, onPlay}) {
   
   let status
   if (calculateWinner(squares)) {
-    status = "Winner: " + calculateWinner(squares)
+    status = "Winner: " + calculateWinner(squares).winner
   } else {
-    status = "Next player: " + (xIsNext ? "X": "O")
+    status = "Next player: " + (xIsNext ? "X" : "O")
   }
 
+  const nums = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+  const winnerInfo = calculateWinner(squares)
   return (
   <>
     <h1> Tic Tac Toe</h1>
+    <h2> You are at move #{currentMove} </h2>
     <h2> {status} </h2>
-    <div className='board-row'> 
-      <Square value={squares[0]} onSquareClick={() => handleClick(0)}> </Square>
-      <Square value={squares[1]} onSquareClick={() => handleClick(1)}> </Square>
-      <Square value={squares[2]} onSquareClick={() => handleClick(2)}> </Square>
-    </div>
-
-    <div className='board-row'> 
-      <Square value={squares[3]} onSquareClick={() => handleClick(3)}> </Square>
-      <Square value={squares[4]} onSquareClick={() => handleClick(4)}> </Square>
-      <Square value={squares[5]} onSquareClick={() => handleClick(5)}> </Square>
-    </div>
-
-    <div className='board-row'> 
-      <Square value={squares[6]} onSquareClick={() => handleClick(6)}> </Square>
-      <Square value={squares[7]} onSquareClick={() => handleClick(7)}> </Square>
-      <Square value={squares[8]} onSquareClick={() => handleClick(8)}> </Square>
+    <div>
+      {nums.map((item, index) => {
+        const winningSquare = (winnerInfo) ? winnerInfo.winningLine.includes(item) : false;
+        return (
+          <>
+            <Square key={index} value={squares[item]} onSquareClick={() => handleClick(item)} winningSquare={winningSquare} />
+            {(index === 2 || index === 5) && <br />}
+          </>
+        );
+      })}
     </div>
   </>
 );
@@ -64,6 +61,7 @@ export default function Game() {
   const [currentMove, setCurrentMove] = useState(0)
   const xIsNext = currentMove % 2 === 0
   const currentSquares = history[currentMove];
+  const [isAscending, setIsAscending] = useState(true)
   
   function handlePlay(nextSquares) {
     const newHistory = [...history.slice(0, currentMove + 1), nextSquares]
@@ -75,32 +73,53 @@ export default function Game() {
     setCurrentMove(nextMove)
   }
 
-  const moves = history.map((squares ,move) => {
-    let desrciption
+  
+  const moves = (isAscending) ? history.map((squares, move) => {
+    let description
     if (move > 0) {
-      desrciption = "Go to move #" + move
+      description = "Go to move #" + move
     } else {
-      desrciption = "Go to the start"
+      description = "Go to the start"
     }
 
     return <li key={move}> 
-      <button onClick={() => jumpTo(move)}> {desrciption} </button>
+      <button onClick={() => jumpTo(move)}> {description} </button>
     </li>;
-  });  
+  }) : history.map((squares, move) => {
+    let description
+    if (move > 0) {
+      description = "Go to move #" + move
+    } else {
+      description = "Go to the start"
+    }
 
+    return <li key={move}> 
+      <button onClick={() => jumpTo(move)}> {description} </button>
+    </li>;
+  }).reverse();  
 
   function handleReset() {
     jumpTo(0)
   }
 
+  function handleReverse() {
+    setIsAscending(!isAscending)
+  }
+
   return (
     <div className="game">
-      <Board xIsNext={xIsNext} squares={currentSquares} onPlay={handlePlay}></Board>
+      <Board xIsNext={xIsNext} squares={currentSquares} onPlay={handlePlay} currentMove={currentMove} ></Board>
       <br></br>
+
       <Reset onResetClick={handleReset}> </Reset>
+      <ReverseMoves onReverseClick={handleReverse}> </ReverseMoves>
       <ul> {moves} </ul>
     </div>
   )
+}
+
+function ReverseMoves({onReverseClick}) {
+  return <button onClick={onReverseClick}> Reverse Moves</button>
 }
 
 function calculateWinner(squares) {
@@ -117,8 +136,12 @@ function calculateWinner(squares) {
   for (let i = 0; i < lines.length; i++) {
     const [a, b, c] = lines[i];
     if (squares[a] && squares[a] === squares[b] && squares[a] === squares[c]) {
-      return squares[a];
+      return {
+        winner: squares[a],
+        winningLine: [a, b, c]
+      };
     }
   }
   return null;
 }
+
